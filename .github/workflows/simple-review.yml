@@ -44,8 +44,8 @@ jobs:
       - name: Upload the trace
         uses: actions/upload-artifact@v4
         with:
-          name: review-${{ github.event.issue.number }}
-          path: review.jsonl
+          name: review-trace-${{ github.event.issue.number }}
+          path: review-trace.jsonl
           retention-days: 30
 
       - name: Post Review Comment

@@ -23,18 +23,19 @@ on:
 
 jobs:
   review:
+    # Only run on PR comments (not issue comments) that contain the command
     if: |
       github.event.issue.pull_request &&
       startsWith(github.event.comment.body, '/ai-review') &&
       contains(fromJson('["p-phi"]'), github.event.comment.user.login)
-
+    
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - run: curl -fsSL https://raw.githubusercontent.com/p-phi/slym/main/install.sh | bash
+      - run: curl -fsSL https://raw.githubusercontent.com/p-phi/slym/main/install.sh | bash -s -- --unattended --slym-show
 
       - name: Get PR Diff
         env:
@@ -45,12 +46,20 @@ jobs:
       - name: Run the Weary Review
         env:
           SLYM_ENDPOINT: ${{ secrets.OPENAI_ENDPOINT }}
-          SLYM_MODEL: ${{ vars.OPEN_AI_MODEL }}
+          SLYM_MODEL: ${{ vars.OPENAI_MODEL }}
           SLYM_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           cat pr_diff.txt \
             | slym .slym/bundles/weary-reviewer --run "Review with attitude" \
+            | tee review-trace.jsonl \
             | slym-show --last > review.md
+
+      - name: Upload the trace
+        uses: actions/upload-artifact@v4
+        with:
+          name: review-trace-${{ github.event.issue.number }}
+          path: review-trace.jsonl
+          retention-days: 30
 
       - name: Post Review Comment
         uses: actions/github-script@v7
